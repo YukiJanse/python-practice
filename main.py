@@ -1,42 +1,29 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 import pandas as pd
 from pydantic import BaseModel
 
 app = FastAPI()
 
-@app.get("/")
-def read_root():
-    return {"message": "Hello World"}
-
-@app.get("/users")
-def get_users():
-    return  users
-
-@app.get("/data")
-def get_data():
-    df = pd.DataFrame({
-        "name": ["Yuki", "Anna"],
-        "age": [38, 32]
-    })
-    return df.to_dict(orient="records")
-
-users = []
-
-class User(BaseModel):
-    name: str
-    age: int
-
-@app.post("/users")
-def create_user(user: User):
-    users.append(user)
-    return {
-        "message": "User created",
-        "user": user
-    }
-
 @app.get("/analysis/{min_score}")
 def analyze_data(min_score: int):
+    # validate query/path parameter
+    if min_score < 0:
+        raise HTTPException(status_code=400, detail="Score must be >= 0")
+
     df = pd.read_csv("data.csv")
     filtered = df[df["score"] >= min_score]
 
-    return filtered.to_dict(orient="records")
+    result = [
+        {**user, "passed": user["score"] >= min_score}
+        for user in filtered.to_dict(orient="records")
+    ]
+
+
+    # This way to add data can destroy original data
+    #result = []
+
+    #for user in filtered.to_dict(orient="records"):
+    #    user["passed"] = user["score"] >= min_score
+    #    result.append(user)
+
+    return result
